@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黄金矿工</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        .game-container {
+            position: relative;
+            background: #fff;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        #gameCanvas {
+            border-radius: 10px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #F5DEB3 50%, #D2691E 100%);
+            cursor: crosshair;
+        }
+        
+        .ui-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .btn-start {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-start:hover {
+            background: #45a049;
+        }
+        
+        .btn-pause {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .btn-pause:hover {
+            background: #e68900;
+        }
+        
+        .shop-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 100;
+        }
+        
+        .shop-title {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .shop-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .shop-item {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .shop-item:hover {
+            border-color: #4CAF50;
+            background: #f0f8f0;
+        }
+        
+        .shop-item-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .shop-item-price {
+            color: #ff6b6b;
+        }
+        
+        .close-shop {
+            margin-top: 20px;
+            width: 100%;
+            background: #666;
+            color: white;
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div class="ui-panel">
+            <div class="stat">
+                <div class="stat-label">得分</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">关卡</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">时间</div>
+                <div class="stat-value" id="time">60</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">目标</div>
+                <div class="stat-value" id="target">650</div>
+            </div>
+            <div class="controls">
+                <button class="btn-start" id="startBtn">开始游戏</button>
+                <button class="btn-pause" id="pauseBtn">暂停</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="shop-panel" id="shopPanel">
+        <div class="shop-title">商店</div>
+        <div class="shop-items">
+            <div class="shop-item" data-item="bomb">
+                <div class="shop-item-name">炸弹</div>
+                <div class="shop-item-price">100金币</div>
+            </div>
+            <div class="shop-item" data-item="strength">
+                <div class="shop-item-name">大力水</div>
+                <div class="shop-item-price">200金币</div>
+            </div>
+            <div class="shop-item" data-item="lucky">
+                <div class="shop-item-name">幸运草</div>
+                <div class="shop-item-price">300金币</div>
+            </div>
+            <div class="shop-item" data-item="stone">
+                <div class="shop-item-name">钻石书</div>
+                <div class="shop-item-price">400金币</div>
+            </div>
+        </div>
+        <button class="close-shop" id="closeShop">关闭</button>
+    </div>
+
+    <script>
+        // 游戏配置
+        const config = {
+            canvasWidth: 800,
+            canvasHeight: 600,
+            groundY: 450,
+            hookLength: 60,
+            hookSpeed: 2,
+            retractSpeed: 5,
+            baseTime: 60,
+            targetScores: [650, 1195, 2010, 3095, 4475, 6170, 8210, 10630, 13560, 17030]
+        };
+
+        // 游戏状态
+        let game = {
+            state: 'idle', // idle, playing, paused, shop
+            score: 0,
+            level: 1,
+            time: config.baseTime,
+            target: config.targetScores[0],
+            inventory: {
+                bomb: 0,
+                strength: false,
+                lucky: false,
+                stone: false
+            }
+        };
+
+        // 钩子状态
+        let hook = {
+            x: config.canvasWidth / 2,
+            y: 100,
+            angle: 0,
+            length: config.hookLength,
+            state: 'swing', // swing, shoot, retract
+            direction: 1,
+            caughtItem: null
+        };
+
+        // 物品类型
+        const itemTypes = {
+            goldSmall: { name: '小金块', score: 50, weight: 2, size: 15, color: '#FFD700' },
+            goldMedium: { name: '中金块', score: 100, weight: 3, size: 22, color: '#FFD700' },
+            goldLarge: { name: '大金块', score: 250, weight: 5, size: 30, color: '#FFD700' },
+            goldHuge: { name: '巨大金块', score: 500, weight: 8, size: 40, color: '#FFD700' },
+            stoneSmall: { name: '小石头', score: 11, weight: 4, size: 18, color: '#808080' },
+            stoneMedium: { name: '中石头', score: 20, weight: 6, size: 25, color: '#808080' },
+            stoneLarge: { name: '大石头', score: 30, weight: 8, size: 35, color: '#808080' },
+            diamond: { name: '钻石', score: 600, weight: 2, size: 12, color: '#00FFFF' },
+            mystery: { name: '神秘袋', score: 'random', weight: 1, size: 16, color: '#FF6347' },
+            pig: { name: '小猪', score: 2, weight: 1, size: 20, color: '#FFB6C1' }
+        };
+
+        // 物品实例
+        let items = [];
+
+        // 获取画布
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 初始化游戏
+        function initGame() {
+            generateItems();
+            resetHook();
+            updateUI();
+        }
+
+        // 生成物品
+        function generateItems() {
+            items = [];
+            const types = Object.keys(itemTypes);
+            const itemCount = 8 + game.level * 2;
+            
+            for (let i = 0; i < itemCount; i++) {
+                const typeKey = types[Math.floor(Math.random() * types.length)];
+                const type = itemTypes[typeKey];
+                
+                items.push({
+                    x: 80 + Math.random() * (config.canvasWidth - 160),
+                    y: config.groundY + 30 + Math.random() * 100,
+                    type: typeKey,
+                    ...type,
+                    id: i
+                });
+            }
+        }
+
+        // 重置钩子
+        function resetHook() {
+            hook.x = config.canvasWidth / 2;
+            hook.y = 100;
+            hook.angle = 0;
+            hook.length = config.hookLength;
+            hook.state = 'swing';
+            hook.caughtItem = null;
+        }
+
+        // 游戏循环
+        function gameLoop() {
+            if (game.state === 'playing') {
+                update();
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // 更新游戏状态
+        function update() {
+            // 更新时间
+            if (Math.random() < 0.016) {
+                game.time--;
+                if (game.time <= 0) {
+                    endLevel();
+                    return;
+                }
+            }
+
+            // 钩子摆动
+            if (hook.state === 'swing') {
+                hook.angle += 0.02 * hook.direction;
+                if (hook.angle > Math.PI / 2.5 || hook.angle < -Math.PI / 2.5) {
+                    hook.direction *= -1;
+                }
+            }
+
+            // 钩子发射
+            if (hook.state === 'shoot') {
+                hook.length += config.hookSpeed;
+                
+                // 检查碰撞
+                if (hook.caughtItem) {
+                    if (hook.length <= config.hookLength) {
+                        // 回收完成
+                        collectItem(hook.caughtItem);
+                        hook.caughtItem = null;
+                        hook.state = 'swing';
+                        hook.length = config.hookLength;
+                    }
+                } else {
+                    // 检查是否抓到物品
+                    const hookEndX = hook.x + Math.sin(hook.angle) * hook.length;
+                    const hookEndY = hook.y + Math.cos(hook.angle) * hook.length;
+                    
+                    for (let item of items) {
+                        if (!item.caught) {
+                            const dx = hookEndX - item.x;
+                            const dy = hookEndY - item.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            
+                            if (dist < item.size + 5) {
+                                hook.caughtItem = item;
+                                item.caught = true;
+                                hook.state = 'retract';
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // 检查边界
+                    if (hook.length > 400) {
+                        hook.state = 'retract';
+                    }
+                }
+            }
+
+            // 钩子回收
+            if (hook.state === 'retract') {
+                if (hook.caughtItem) {
+                    hook.length -= config.retractSpeed / hook.caughtItem.weight;
+                } else {
+                    hook.length -= config.retractSpeed;
+                }
+                
+                if (hook.length <= config.hookLength) {
+                    if (hook.caughtItem) {
+                        collectItem(hook.caughtItem);
+                    }
+                    hook.caughtItem = null;
+                    hook.state = 'swing';
+                    hook.length = config.hookLength;
+                }
+            }
+
+            updateUI();
+        }
+
+        // 收集物品
+        function collectItem(item) {
+            let score = item.score;
+            if (item.type === 'mystery') {
+                score = [10, 20, 50, 100, 200, 500][Math.floor(Math.random() * 6)];
+            }
+            
+            if (game.inventory.stone) {
+                score *= 3;
+            }
+            
+            game.score += score;
+            items = items.filter(i => i !== item);
+            
+            if (items.length === 0) {
+                generateItems();
+            }
+        }
+
+        // 绘制游戏画面
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.5, '#E0F6FF');
+            gradient.addColorStop(0.5, '#F5DEB3');
+            gradient.addColorStop(1, '#D2691E');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制矿工
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(hook.x, hook.y - 30, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.fillRect(hook.x - 10, hook.y - 20, 20, 15);
+            
+            // 绘制钩子线
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(hook.x, hook.y);
+            const endX = hook.x + Math.sin(hook.angle) * hook.length;
+            const endY = hook.y + Math.cos(hook.angle) * hook.length;
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            // 绘制钩子
+            ctx.strokeStyle = '#888';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(endX, endY, 10, 0.5, Math.PI - 0.5);
+            ctx.stroke();
+            
+            // 绘制物品
+            for (let item of items) {
+                if (!item.caught) {
+                    ctx.fillStyle = item.color;
+                    ctx.beginPath();
+                    if (item.type.includes('stone')) {
+                        ctx.fillRect(item.x - item.size, item.y - item.size, item.size * 2, item.size * 2);
+                    } else if (item.type === 'diamond') {
+                        ctx.moveTo(item.x, item.y - item.size);
+                        ctx.lineTo(item.x + item.size, item.y);
+                        ctx.lineTo(item.x, item.y + item.size);
+                        ctx.lineTo(item.x - item.size, item.y);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.arc(item.x, item.y, item.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    
+                    // 绘制物品光泽
+                    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                    ctx.beginPath();
+                    if (item.type.includes('stone')) {
+                        ctx.fillRect(item.x - item.size + 3, item.y - item.size + 3, 8, 8);
+                    } else {
+                        ctx.arc(item.x - item.size/3, item.y - item.size/3, item.size/4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+            
+            // 绘制被抓物品
+            if (hook.caughtItem) {
+                const item = hook.caughtItem;
+                ctx.fillStyle = item.color;
+                ctx.beginPath();
+                if (item.type.includes('stone')) {
+                    ctx.fillRect(endX - item.size, endY - item.size, item.size * 2, item.size * 2);
+                } else {
+                    ctx.arc(endX, endY, item.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // 更新UI
+        function updateUI() {
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('level').textContent = game.level;
+            document.getElementById('time').textContent = game.time;
+            document.getElementById('target').textContent = game.target;
+        }
+
+        // 开始游戏
+        function startGame() {
+            game.state = 'playing';
+            game.score = 0;
+            game.level = 1;
+            game.time = config.baseTime;
+            game.target = config.targetScores[0];
+            game.inventory = { bomb: 0, strength: false, lucky: false, stone: false };
+            
+            initGame();
+            gameLoop();
+            
+            document.getElementById('startBtn').textContent = '重新开始';
+        }
+
+        // 暂停游戏
+        function pauseGame() {
+            if (game.state === 'playing') {
+                game.state = 'paused';
+                document.getElementById('pauseBtn').textContent = '继续';
+            } else if (game.state === 'paused') {
+                game.state = 'playing';
+                document.getElementById('pauseBtn').textContent = '暂停';
+                gameLoop();
+            }
+        }
+
+        // 结束关卡
+        function endLevel() {
+            game.state = 'shop';
+            
+            if (game.score >= game.target) {
+                document.getElementById('overlay').style.display = 'block';
+                document.getElementById('shopPanel').style.display = 'block';
+            } else {
+                alert('游戏结束！得分：' + game.score);
+                game.state = 'idle';
+            }
+        }
+
+        // 下一关
+        function nextLevel() {
+            game.level++;
+            game.time = config.baseTime;
+            game.target = config.targetScores[Math.min(game.level - 1, config.targetScores.length - 1)];
+            game.state = 'playing';
+            
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('shopPanel').style.display = 'none';
+            
+            initGame();
+            gameLoop();
+        }
+
+        // 发射钩子
+        function shootHook() {
+            if (game.state === 'playing' && hook.state === 'swing') {
+                hook.state = 'shoot';
+            }
+        }
+
+        // 使用炸弹
+        function useBomb() {
+            if (game.inventory.bomb > 0 && hook.caughtItem) {
+                game.inventory.bomb--;
+                hook.caughtItem = null;
+                hook.state = 'retract';
+            }
+        }
+
+        // 购买物品
+        function buyItem(item) {
+            const prices = { bomb: 100, strength: 200, lucky: 300, stone: 400 };
+            
+            if (game.score >= prices[item]) {
+                game.score -= prices[item];
+                
+                switch(item) {
+                    case 'bomb':
+                        game.inventory.bomb += 3;
+                        break;
+                    case 'strength':
+                        game.inventory.strength = true;
+                        config.retractSpeed = 8;
+                        break;
+                    case 'lucky':
+                        game.inventory.lucky = true;
+                        break;
+                    case 'stone':
+                        game.inventory.stone = true;
+                        break;
+                }
+                
+                updateUI();
+                nextLevel();
+            } else {
+                alert('金币不足！');
+            }
+        }
+
+        // 事件监听
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+        document.getElementById('closeShop').addEventListener('click', nextLevel);
+        
+        canvas.addEventListener('click', shootHook);
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                shootHook();
+            }
+            if (e.code === 'KeyB') {
+                useBomb();
+            }
+        });
+
+        // 商店物品点击
+        document.querySelectorAll('.shop-item').forEach(item => {
+            item.addEventListener('click', () => {
+                buyItem(item.dataset.item);
+            });
+        });
+
+        // 初始化
+        initGame();
+        draw();
+    </script>
+</body>
+</html>
